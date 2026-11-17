@@ -63,7 +63,7 @@ export class DataV3Service {
   ): Promise<ModelInfo> {
     const { model } = await this.dataTableService.getModelAndView(context, {
       modelId,
-      user,
+      user: user ?? context.user,
     });
     const columns = await model.getColumns(context);
     const primaryKey = model.primaryKey;
@@ -421,7 +421,11 @@ export class DataV3Service {
     param: DataListParams,
     pagination: T = true as T,
   ): Promise<T extends true ? DataListResponse : DataRecord[]> {
-    const modelInfo = await this.getModelInfo(context, param.modelId);
+    const modelInfo = await this.getModelInfo(
+      context,
+      param.modelId,
+      param.req?.user,
+    );
     const { primaryKey, primaryKeys, columns } = modelInfo;
     await this.validateDataListQueryParams(context, { ...param, modelInfo });
 
@@ -432,6 +436,7 @@ export class DataV3Service {
         limit: +param.query?.limit || +param.query?.pageSize,
       },
       apiVersion: NcApiVersion.V3,
+      user: param.req?.user,
     });
 
     // Extract requested fields from query parameters
@@ -1224,7 +1229,10 @@ export class DataV3Service {
     this.dataTableService.validateIds(context, param.refRowIds);
     const { model, view } = await this.dataTableService.getModelAndView(
       context,
-      param,
+      {
+        ...param,
+        user: (param as any).user ?? (param as any).cookie?.user ?? context.user,
+      },
     );
     const source = await Source.get(context, model.source_id);
 

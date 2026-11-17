@@ -207,11 +207,13 @@ export class DataTableController {
     @Param('modelId') modelId: string,
     @Param('rowId') rowId: string,
     @Query('before') before: string,
+    @Query('viewId') viewId: string,
   ) {
     return await this.dataTableService.dataMove(context, {
       modelId: modelId,
       rowId: rowId,
       beforeRowId: before,
+      viewId,
       cookie: req,
       user: req.user,
     });

@@ -42,9 +42,11 @@ const filteredTables = computed(() =>
 
 const allSelected = computed(() => {
   return roles.value.reduce((acc, role) => {
+    const list = filteredTables.value
     return {
       ...acc,
-      [role]: tables.value.filter((t) => t.disabled[role]).length === 0,
+      // only current source (+ search filter); empty list is not "all selected"
+      [role]: list.length > 0 && list.every((t) => !t.disabled[role]),
     }
   }, {} as Record<Role, boolean>)
 })
@@ -52,7 +54,7 @@ const allSelected = computed(() => {
 const toggleSelectAll = (role: Role) => {
   const newValue = !allSelected.value[role]
 
-  tables.value.forEach((t) => {
+  filteredTables.value.forEach((t) => {
     t.disabled[role] = newValue
     t.edited = true
   })
@@ -80,7 +82,7 @@ async function saveUIAcl() {
 
     await $api.base.modelVisibilitySet(
       baseId.value,
-      tables.value.filter((t) => t.edited),
+      tables.value.filter((t) => t.edited && t.source_id === props.sourceId),
     )
     // Updated UI ACL for tables successfully
     message.success(t('msg.success.updatedUIACL'))

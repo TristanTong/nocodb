@@ -298,14 +298,30 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
 
     qb.where(_wherePk(this.model.primaryKeys, id));
 
-    // Apply RLS conditions to readByPk
+    // Apply RLS + view filters (list already does both; PK read must too
+    // or viewers can IDOR any row by swapping recordId).
     const rlsConditionsReadByPk = ignoreRls
       ? []
       : await this.getRlsConditions();
-    if (rlsConditionsReadByPk.length) {
+    const rlsFilterGroupReadByPk = rlsConditionsReadByPk.length
+      ? [new Filter({ children: rlsConditionsReadByPk, is_group: true })]
+      : [];
+    const viewFilterGroupReadByPk =
+      !ignoreView && this.viewId
+        ? [
+            new Filter({
+              children:
+                (await Filter.rootFilterList(this.context, {
+                  viewId: this.viewId,
+                })) || [],
+              is_group: true,
+            }),
+          ]
+        : [];
+    if (rlsFilterGroupReadByPk.length || viewFilterGroupReadByPk.length) {
       await conditionV2(
         this,
-        [new Filter({ children: rlsConditionsReadByPk, is_group: true })],
+        [...rlsFilterGroupReadByPk, ...viewFilterGroupReadByPk],
         qb,
       );
     }

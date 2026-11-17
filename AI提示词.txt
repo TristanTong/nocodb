@@ -284,3 +284,47 @@ Uncaught SyntaxError: Unexpected end of input (at zTr6UBXI.js:624:20685)
 先不用发布至生产环境100.93，需要先在测试环境100.89验证。
 
 同步mlnocodb:0.1.7发布更新至 http://192.168.100.93 ，保持100.93高可用，停服时间最短部署。
+
+http://192.168.100.93 生产环境中docker部署的应用，现在数据库mlnoco连接是哪个？
+===>生产 192.168.100.93 上 mlnocodb-api 的 Meta 库连接是：
+===>192.168.100.97:5432 / 库名 mlnoco / 用户 postgres
+
+当前项目docker发布至192.168.100.93的相关文件在哪个目录下？
+
+http://192.168.100.93/#/w30hbjoc/pqmup1dix76axfz?page=data-source
+在 商务部数字员工 项目 之前已经分配设置好了给浏览者能访问的表、视图，
+http://192.168.100.93/#/w30hbjoc/pn2su8rdqosykbf?page=data-source
+但是在 运营中心数字员工 项目分配设置后，商务部数字员工 项目中的可见表、视图全部勾选被移除了。
+两个项目数据源都是连的100.88 vastbase数仓的dws、ads与rpt层数据库。
+是什么原因？
+
+直接改 UIAcl.vue，让全选/保存只作用于当前 sourceId
+
+同步至 http://192.168.100.93 docker
+
+【nocodb里 给 商务部数字员工 bd@ml.com 只分配了一个视图“销售类简历” vwj1odu6c2rhbus0 的权限，里面没有童荣辉的数据，通过REST API怎么能够读取到？】
+【你指出的没错，我刚做了对比测试，确认了原因——视图权限在 REST API 层没有被强制执行，我之前的查询实际读到了视图范围之外的数据。这个问题需要正视。
+实测结果：
+表级端点（不带 viewId，我之前查童荣辉用的方式）：返回 candidate 全表 2699 条
+同一表、显式带 viewId=vwj1odu6c2rhbus0（销售类简历视图）：只返回 432 条
+Token 对「商务部数字员工」这个 Base 的角色是 viewer
+原因：NocoDB v2 的 Data API /tables/{tableId}/records 是表级端点，权限校验走的是 Token 在 Base 级别的角色（这里是 viewer，可读整个 Base 的所有表）。
+“分配视图”这种限制属于 UI 层面的视图共享，只有在请求里显式带上 viewId 时才生效。我之前用的是标准表级查询、没带 viewId】
+以上是一次调nocodb API出现 的权限问题，商务部数字员工 nocodb api token是 。
+需要分析此越权问题，并提供改进api调用访问 账号数据权限与配置看到的UI视图一致的改进技术方案，先整理方案，不着急开发。
+
+单条记录端点（仍有漏洞）
+GET /tables/mvfh28ib55rlh8l/records/3035 → HTTP 200，直接完整返回了童荣辉的记录：姓名、手机 18688980623、本科/南昌航空大学/软件工程、13 年经验、目标 CTO/流信部负责人、技能标签全都在
+也就是说，列表端点加了行级过滤，但“按主键取单条”这条路径没同步加限制，换个 recordId 就能绕过视图
+需要再次补充修复一下
+
+http://192.168.100.93/#/nc/pys0rzjz5mgwkzy/ml7vrxmx5x9y7pu/vwncjefh9as7wsyr/factsxshippingcomm-%25E5%25A7%258B%25E5%2585%25B4%25E5%258F%2591%25E8%25B4%25A7%25E6%25B2%259F%25E9%2580%259A%25E6%2598%258E%25E7%25BB%2586%25E6%25B1%2587%25E6%2580%25BB%25E8%25A1%25A8
+用编辑者账号登陆tongronghui@ml.com 密码Pass@w0rd
+拖拽行数据顺序，返回如下报错：
+Failed to update record order: AxiosError: Request failed with status code 400
+需要支持编辑者可以对数据各行 进行行排序
+超级管理员账号操作无异常。
+
+将最近的问题bug与修复验证结果，加入至docs下的测试用例文档中。
+
+自动提交代码及文档至git，备注功能调整点，完成push，不升级版本。

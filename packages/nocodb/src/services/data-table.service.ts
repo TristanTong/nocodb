@@ -19,6 +19,7 @@ import { PagedResponseImpl } from '~/helpers/PagedResponse';
 import NcConnectionMgrv2 from '~/utils/common/NcConnectionMgrv2';
 import { dataWrapper } from '~/helpers/dbHelpers';
 import { Profiler } from '~/helpers/profiler';
+import { enforceDataViewAccess } from '~/helpers/viewAccess';
 
 @Injectable()
 export class DataTableService {
@@ -183,12 +184,18 @@ export class DataTableService {
       baseId?: string;
       modelId: string;
       rowId: string;
+      viewId?: string;
       cookie: any;
       beforeRowId?: string;
       user?: any;
     },
   ) {
-    const { model, view } = await this.getModelAndView(context, param);
+    // Order is table-level (nc_order); UI move historically omits viewId.
+    // Still require the role can reach the table, but do not force view bind.
+    const { model, view } = await this.getModelAndView(context, {
+      ...param,
+      viewOptional: true,
+    });
 
     const source = await Source.get(context, model.source_id);
 
@@ -333,6 +340,7 @@ export class DataTableService {
       viewId?: string;
       modelId: string;
       user?: any;
+      viewOptional?: boolean;
     },
   ) {
     const model = await Model.get(context, param.modelId);
@@ -347,7 +355,7 @@ export class DataTableService {
     // Table visibility permission is checked in extract-ids middleware
     // No need to check here to avoid circular dependency
 
-    let view: View;
+    let view: View | null = null;
 
     if (param.viewId) {
       view = await View.get(context, param.viewId);
@@ -355,6 +363,18 @@ export class DataTableService {
         NcError.get(context).viewNotFound(param.viewId);
       }
     }
+
+    // Align Data API with UI ACL (ModelRoleVisibility): non-owner/creator
+    // cannot read full table without an accessible view.
+    const user = param.user ?? context.user;
+    view = await enforceDataViewAccess(context, {
+      modelId: model.id,
+      baseId: model.base_id,
+      view,
+      viewId: param.viewId,
+      user,
+      viewOptional: param.viewOptional,
+    });
 
     return { model, view };
   }
