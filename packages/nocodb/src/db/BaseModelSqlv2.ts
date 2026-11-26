@@ -2449,24 +2449,67 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
 
   public getTnPath(tb: { table_name: string } | string, alias?: string) {
     const tn = typeof tb === 'string' ? tb : tb.table_name;
+    const aliasSuffix = alias ? ` as ${alias}` : ``;
+    const quote = (s: string) => `"${String(s).replace(/"/g, '""')}"`;
+
+    // Vastbase/history: searchPath schema (dwd) + literal dotted table_name
+    // ("ufdata.SaleOrderArchive"). Plain schema.tn → knex splits every `.`
+    // → "dwd"."ufdata"."SaleOrderArchive" (PG 0A000). Quote as two idents and
+    // always attach an alias so `${tnRef}.col` never re-feeds the Raw to ??.
+    if (
+      (this.isPg || this.isMssql) &&
+      typeof tn === 'string' &&
+      tn.includes('.')
+    ) {
+      const schema = this.isPg
+        ? this.schema || 'public'
+        : this.schema || 'dbo';
+      const a = alias || 'nc_t';
+      return this.dbDriver.raw(
+        `${quote(schema)}.${quote(tn)} as ${quote(a)}`,
+      );
+    }
+
     if (this.isPg && this.schema) {
-      return `${this.schema}.${tn}${alias ? ` as ${alias}` : ``}`;
+      return `${this.schema}.${tn}${aliasSuffix}`;
     } else if (this.isMssql) {
       const schema = this.schema || 'dbo';
-      return `${schema}.${tn}${alias ? ` as ${alias}` : ``}`;
+      return `${schema}.${tn}${aliasSuffix}`;
     } else if (this.isSnowflake) {
       return `${[
         this.dbDriver.client.config.connection.database,
         this.dbDriver.client.config.connection.schema,
         tn,
-      ].join('.')}${alias ? ` as ${alias}` : ``}`;
+      ].join('.')}${aliasSuffix}`;
     } else {
-      return `${tn}${alias ? ` as ${alias}` : ``}`;
+      return `${tn}${aliasSuffix}`;
     }
+  }
+
+  /** Plain table ref for `??` / `${ref}.col` — alias when physical name has dots. */
+  public getTnRef(
+    tb?: { table_name: string } | string,
+    alias?: string,
+  ): string {
+    const target = tb ?? this.model;
+    const tn = typeof target === 'string' ? target : target.table_name;
+    if (
+      (this.isPg || this.isMssql) &&
+      typeof tn === 'string' &&
+      tn.includes('.')
+    ) {
+      return alias || 'nc_t';
+    }
+    const path = this.getTnPath(target, alias);
+    return typeof path === 'string' ? path : alias || 'nc_t';
   }
 
   public get tnPath() {
     return this.getTnPath(this.model);
+  }
+
+  public get tnRef() {
+    return this.getTnRef(this.model);
   }
 
   public get clientMeta() {

@@ -127,7 +127,7 @@ export const selectObject = (baseModel: IBaseModelSqlV2, logger: Logger) => {
               res[sanitize(getAs(column) || columnName)] =
                 baseModel.dbDriver.raw(
                   `CONVERT_TZ(??, @@GLOBAL.time_zone, '+00:00')`,
-                  [`${sanitize(alias || baseModel.tnPath)}.${columnName}`],
+                  [`${sanitize(alias || baseModel.tnRef)}.${columnName}`],
                 );
               break;
             } else if (baseModel.isPg) {
@@ -141,14 +141,14 @@ export const selectObject = (baseModel: IBaseModelSqlV2, logger: Logger) => {
                 res[sanitize(getAs(column) || columnName)] = baseModel.dbDriver
                   .raw(
                     `?? AT TIME ZONE CURRENT_SETTING('timezone') AT TIME ZONE 'UTC'`,
-                    [`${sanitize(alias || baseModel.tnPath)}.${columnName}`],
+                    [`${sanitize(alias || baseModel.tnRef)}.${columnName}`],
                   )
                   .wrap('(', ')');
                 break;
               }
             }
             res[sanitize(getAs(column) || columnName)] = sanitize(
-              `${alias || baseModel.tnPath}.${columnName}`,
+              `${alias || baseModel.tnRef}.${columnName}`,
             );
           }
           break;
@@ -430,7 +430,7 @@ export const selectObject = (baseModel: IBaseModelSqlV2, logger: Logger) => {
           );
 
           res[sanitize(getAs(column) || columnName)] = sanitize(
-            `${alias || baseModel.tnPath}.${columnName}`,
+            `${alias || baseModel.tnRef}.${columnName}`,
           );
           break;
         }
@@ -444,7 +444,7 @@ export const selectObject = (baseModel: IBaseModelSqlV2, logger: Logger) => {
         case UITypes.LongText: {
           if ((baseModel.dbDriver as any).isExternal) {
             const colPath = sanitize(
-              `${alias || baseModel.tnPath}.${column.column_name}`,
+              `${alias || baseModel.tnRef}.${column.column_name}`,
             );
             if (baseModel.isPg) {
               res[sanitize(getAs(column) || column.column_name)] =
@@ -484,14 +484,14 @@ export const selectObject = (baseModel: IBaseModelSqlV2, logger: Logger) => {
                   `encode(??.??, '${
                     column.meta?.format === 'hex' ? 'hex' : 'escape'
                   }')`,
-                  [alias || baseModel.model.table_name, column.column_name],
+                  [alias || baseModel.tnRef, column.column_name],
                 );
               break;
             }
           }
 
           res[sanitize(getAs(column) || column.column_name)] = sanitize(
-            `${alias || baseModel.tnPath}.${column.column_name}`,
+            `${alias || baseModel.tnRef}.${column.column_name}`,
           );
           break;
       }

@@ -328,3 +328,9 @@ Failed to update record order: AxiosError: Request failed with status code 400
 将最近的问题bug与修复验证结果，加入至docs下的测试用例文档中。
 
 自动提交代码及文档至git，备注功能调整点，完成push，不升级版本。
+
+http://192.168.100.93/#/w30hbjoc/pqmup1dix76axfz/m4r3j5tpsqjq8c2/vwrtfb3goulcuiyh/ufdata.saleorderarchive-ufdata.saleorderarchive
+Failed to sync count: Some internal error occurred
+新加的数据库表ufdata.SaleOrderArchive，已经同步了元数据并设置了 查看可见性，为何还提示报错？
+
+192.168.100.93 清除掉服务器上docker images中镜像名为空的没在用的镜像。

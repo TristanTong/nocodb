@@ -118,6 +118,17 @@ export interface IBaseModelSqlV2 {
     alias?: string,
   ): string | Knex.Raw<any>;
 
+  getTnRef(
+    tb?:
+      | {
+          table_name: string;
+        }
+      | string,
+    alias?: string,
+  ): string;
+
+  readonly tnRef: string;
+
   beforeInsert(
     data: any,
     _trx: any,

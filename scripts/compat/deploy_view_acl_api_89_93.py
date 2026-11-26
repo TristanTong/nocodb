@@ -25,6 +25,8 @@ NEEDLES = (
     "No accessible view for this table under current role",
     "viewId is required: multiple views are accessible for this role",
     "View is not accessible for this role",
+    # dotted physical table_name → forced FROM alias (getTnPath / getTnRef)
+    "nc_t",
 )
 
 
